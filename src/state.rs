@@ -1,4 +1,5 @@
 use std::env;
+use std::num::NonZeroU64;
 use std::time::Duration;
 
 use reqwest::Client;
@@ -14,12 +15,15 @@ pub struct AppState {
 
 impl AppState {
   pub fn new() -> Self {
-    let upstream =
-      env::var("LLAMA_CPR_UPSTREAM").unwrap_or_else(|_| "http://127.0.0.1:3000".to_string());
+    let upstream = env::var("LLAMA_CPR_UPSTREAM")
+      .unwrap_or_else(|_| "http://127.0.0.1:3000".to_string())
+      .trim_end_matches('/')
+      .to_string();
     let heartbeat = Duration::from_secs(
       env::var("LLAMA_CPR_HEARTBEAT_SECS")
         .ok()
-        .and_then(|s| s.parse().ok())
+        .and_then(|s| s.parse::<NonZeroU64>().ok())
+        .map(NonZeroU64::get)
         .unwrap_or(10),
     );
 
